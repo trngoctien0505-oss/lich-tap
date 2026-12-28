@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Lịch tập</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1a56cc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lịch tập">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style id="st">
+body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#1a56cc;color:#fff;font:17px/1.5 Barlow,system-ui,sans-serif}
+form{width:min(88vw,380px);display:grid;gap:12px}
+form[hidden]{display:none}
+h1{font:700 44px/1.05 "Barlow Condensed",Barlow,sans-serif;margin:0}
+label{font-weight:600}
+input,button{font:600 18px Barlow,system-ui,sans-serif;min-height:50px;border-radius:10px;border:0;padding:0 14px;width:100%;box-sizing:border-box}
+input{background:#fffdf0;color:#141a26}
+button{background:#c4161c;color:#fff;cursor:pointer}button:disabled{opacity:.7}
+p{margin:0;min-height:1.5em}
+:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
+</style>
+</head>
+<body>
+<form id="f" hidden><h1>Lịch tập</h1><label for="p">Mật khẩu</label>
+<input id="p" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+<button id="go">Mở khóa</button><p id="msg" role="status"></p></form>
+<script>
+(async()=>{
+const S='21w2Ifhyhn0VLTReK8Rxhg==',N=600000,$=i=>document.getElementById(i);
+const db=()=>new Promise((y,n)=>{const r=indexedDB.open('lich-tap-khoa',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.error)});
+const kv=async(m,v)=>{const d=await db();return new Promise((y,n)=>{const s=d.transaction('k','readwrite').objectStore('k'),r=v===undefined?s[m](S):s[m](v,S);r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.error)})};
+const open=(k,b)=>crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(b,0,12)},k,new Uint8Array(b,12));
+const derive=async w=>{const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(w.toLowerCase().replace(/[^a-z0-9]/g,'')),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:N,salt:Uint8Array.from(atob(S),c=>c.charCodeAt(0))},m,{name:'AES-GCM',length:256},false,['decrypt'])};
+let app;
+const load=async()=>app||(app=await fetch('app.bin').then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()}));
+const start=async k=>{const a=JSON.parse(new TextDecoder().decode(await open(k,await load())));
+ window.__open=b=>open(k,b);$('st').textContent=a.css;document.body.innerHTML=a.body;const s=document.createElement('script');s.textContent=a.js;document.body.append(s)};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let k;try{k=await kv('get')}catch(e){}
+if(k){try{return await start(k)}catch(e){}}
+$('f').hidden=false;
+$('f').addEventListener('submit',async e=>{e.preventDefault();$('go').disabled=true;$('msg').textContent='Đang mở…';
+ try{await load()}catch(x){$('msg').textContent='Không tải được trang. Kiểm tra mạng rồi thử lại.';$('go').disabled=false;return}
+ try{const n=await derive($('p').value);await open(n,app);try{await kv('put',n)}catch(x){}await start(n)}
+ catch(x){$('msg').textContent='Sai mật khẩu. Kiểm tra lại từng ký tự.';$('go').disabled=false}});
+})();
+</script>
+</body>
+</html>

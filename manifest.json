@@ -1,0 +1,16 @@
+{
+ "name": "Lịch tập",
+ "short_name": "Lịch tập",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#f6f1cf",
+ "theme_color": "#1a56cc",
+ "icons": [
+  {
+   "src": "icon.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
